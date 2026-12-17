@@ -1,5 +1,6 @@
 // Échéanciers → opérations prévues.
 import { addMonths, yearOf, type YMD } from './dates';
+import type { Cents } from './money';
 import type { Operation, Schedule } from './types';
 import { uid } from './types';
 
@@ -9,6 +10,9 @@ export const horizon = (today: YMD) => `${yearOf(today) + 1}-12-31`;
 export function occurrenceDate(s: Schedule, n: number): YMD {
   return addMonths(s.start, n * s.every, Number(s.start.slice(8, 10)));
 }
+
+/** Montant de l'échéance n (montant particulier s'il y en a un). */
+export const amountAt = (s: Schedule, n: number): Cents => s.overrides?.[n] ?? s.amount;
 
 export function occurrenceDates(s: Schedule, until: YMD): YMD[] {
   const out: YMD[] = [];
@@ -30,7 +34,7 @@ export function missingOccurrences(s: Schedule, existing: Operation[], today: YM
     .map(({ date, n }) => ({
       id: uid(),
       date,
-      amount: s.amount,
+      amount: amountAt(s, n),
       categoryId: s.categoryId,
       note: s.label + (s.note ? ` · ${s.note}` : ''),
       status: 'planned' as const,

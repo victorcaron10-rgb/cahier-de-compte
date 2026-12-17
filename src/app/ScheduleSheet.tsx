@@ -1,12 +1,34 @@
 import { useState } from 'react';
 import { byKind, catOf, KIND_LABEL, KINDS } from '../core/categories';
 import { formatNum } from '../core/dates';
-import { eur } from '../core/money';
-import { horizon, occurrenceDates } from '../core/schedule';
+import { centsToField, eur, parseAmount, type Cents } from '../core/money';
+import { amountAt, horizon, occurrenceDates } from '../core/schedule';
 import { uid, type Freq, type Schedule } from '../core/types';
 import { deleteSchedule, saveSchedule } from '../db';
 import { useApp } from './context';
 import { MoneyField, Sheet } from './ui';
+
+/** Montant d'une échéance : vide = montant habituel. */
+function OccurrenceAmount({ value, base, onChange }: { value: Cents | undefined; base: Cents; onChange: (v: Cents | undefined) => void }) {
+  const [t, setT] = useState(centsToField(value));
+  return (
+    <div className={'occ-in' + (value !== undefined ? ' set' : '')}>
+      <input
+        inputMode="decimal"
+        aria-label="Montant de l’échéance"
+        placeholder={centsToField(base)}
+        value={t}
+        onChange={(e) => {
+          const v = e.target.value.replace(/[^0-9.,\s]/g, '');
+          setT(v);
+          const n = parseAmount(v);
+          onChange(v.trim() === '' || n === null || n <= 0 ? undefined : n);
+        }}
+      />
+      <i>€</i>
+    </div>
+  );
+}
 
 export default function ScheduleSheet({ id, onClose }: { id?: string; onClose: () => void }) {
   const { schedules, ops, today, toast } = useApp();
@@ -21,15 +43,28 @@ export default function ScheduleSheet({ id, onClose }: { id?: string; onClose: (
   const isLoan = cat.loan === 'always' || (cat.loan === 'optional' && !!s.loan);
 
   const count = once ? 1 : countText.trim() === '' ? null : Math.max(1, Math.floor(Number(countText)) || 1);
-  const final: Schedule = { ...s, count, loan: isLoan || undefined, interest: isLoan ? (s.interest ?? null) : undefined, label: s.label.trim() || cat.label };
-  const dates = occurrenceDates(final, horizon(today));
+  const base: Schedule = { ...s, count, loan: isLoan || undefined, interest: isLoan ? (s.interest ?? null) : undefined, label: s.label.trim() || cat.label };
+  const dates = occurrenceDates(base, horizon(today));
+  // montants particuliers : seulement ceux qui existent encore et diffèrent du montant habituel
+  const kept = Object.entries(s.overrides ?? {}).filter(([n, v]) => Number(n) < dates.length && v !== s.amount);
+  const final: Schedule = { ...base, overrides: kept.length ? Object.fromEntries(kept) : undefined };
+  const total = dates.reduce((a, _, n) => a + amountAt(final, n), 0);
+  const [showList, setShowList] = useState(kept.length > 0);
+  const doneOcc = new Set(prev ? ops.filter((o) => o.scheduleId === prev.id && o.status === 'done' && !o.deletedAt).map((o) => o.occurrence) : []);
+  const setOverride = (n: number, v: Cents | undefined) =>
+    setS((x) => {
+      const o = { ...(x.overrides ?? {}) };
+      if (v === undefined) delete o[n];
+      else o[n] = v;
+      return { ...x, overrides: o };
+    });
   const valid = s.amount > 0 && !!s.start;
   const confirmedCount = prev ? ops.filter((o) => o.scheduleId === prev.id && o.status === 'done' && !o.deletedAt).length : 0;
 
   const save = async () => {
     await saveSchedule(final, today);
     onClose();
-    toast({ msg: `Échéancier enregistré : ${dates.length} échéance${dates.length > 1 ? 's' : ''}` });
+    toast({ msg: `Échéancier enregistré : ${dates.length} échéance${dates.length > 1 ? 's' : ''}, ${eur(total)}` });
   };
 
   return (
@@ -90,10 +125,35 @@ export default function ScheduleSheet({ id, onClose }: { id?: string; onClose: (
       </label>
 
       {valid && dates.length > 0 && (
-        <p className="small sched-preview">
-          {dates.length} échéance{dates.length > 1 ? 's' : ''} de {eur(s.amount)} du {formatNum(dates[0])} au {formatNum(dates[dates.length - 1])}
-          {count === null ? ' (prolongé automatiquement)' : ''} · total {eur(s.amount * dates.length)}
-        </p>
+        <div className="sched-preview">
+          <p className="small" style={{ margin: 0 }}>
+            {dates.length} échéance{dates.length > 1 ? 's' : ''} du {formatNum(dates[0])} au {formatNum(dates[dates.length - 1])}
+            {count === null ? ' (prolongé automatiquement)' : ''} · total <b>{eur(total)}</b>
+            {kept.length > 0 ? ` · ${kept.length} montant${kept.length > 1 ? 's' : ''} particulier${kept.length > 1 ? 's' : ''}` : ''}
+          </p>
+          {dates.length > 1 && (
+            <button className="link" onClick={() => setShowList(!showList)}>
+              {showList ? 'Masquer les échéances' : 'Un montant différent pour certaines échéances ?'}
+            </button>
+          )}
+          {showList && dates.length > 1 && (
+            <>
+              <p className="small muted" style={{ margin: '0 0 4px' }}>Laisse vide pour garder {eur(s.amount)}.</p>
+              <ul className="occ-list">
+                {dates.map((d, n) => (
+                  <li key={n}>
+                    <span>{formatNum(d)}</span>
+                    {doneOcc.has(n) ? (
+                      <span className="muted small">déjà passée</span>
+                    ) : (
+                      <OccurrenceAmount key={`${n}-${s.amount}`} value={s.overrides?.[n]} base={s.amount} onChange={(v) => setOverride(n, v)} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
       {confirmedCount > 0 && <p className="small muted">{confirmedCount} échéance(s) déjà passée(s) sur le compte : elles ne sont pas modifiées.</p>}
 

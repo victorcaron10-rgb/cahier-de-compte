@@ -108,6 +108,7 @@ export default function Journal() {
                         <small>
                           {s.count === 1 ? `le ${formatNum(s.start)}` : `${FREQ_LABEL[s.every].toLowerCase()} dès le ${formatNum(s.start)}`}
                           {s.count && s.count > 1 ? ` · ${s.count} échéances` : s.count === null ? ' · sans fin' : ''} · {left} à venir
+                          {s.overrides && Object.keys(s.overrides).length > 0 ? ` · ${Object.keys(s.overrides).length} montant(s) particulier(s)` : ''}
                         </small>
                       </span>
                       <span className="op-amt neg">{eur(s.amount)}</span>

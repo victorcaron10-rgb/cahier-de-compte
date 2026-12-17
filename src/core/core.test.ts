@@ -74,6 +74,12 @@ describe('échéanciers', () => {
     const kept = [{ ...first[0], status: 'done' as const }, { ...first[1], deletedAt: 1 }];
     expect(missingOccurrences(s, kept, '2027-01-01')).toHaveLength(7);
   });
+  it('un seul échéancier avec un montant particulier pour une échéance', () => {
+    const s: Schedule = { id: 'c', label: 'Acomptes', categoryId: 'carpimko', amount: 50_000, note: '', start: '2027-01-10', every: 1, count: 10, overrides: { 9: 48_000 }, createdAt: 0 };
+    const all = missingOccurrences(s, [], '2026-12-17');
+    expect(all.map((o) => o.amount)).toEqual([...Array(9).fill(50_000), 48_000]);
+    expect(all.reduce((a, o) => a + o.amount, 0)).toBe(498_000);
+  });
   it('échéancier sans fin : jusqu’à fin de l’année suivante', () => {
     const s = { ...SCHED()[0], count: null, every: 3 as const, start: '2027-01-05' };
     expect(occurrenceDates(s, '2028-12-31')).toHaveLength(8);

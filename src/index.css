@@ -206,7 +206,15 @@ h2.section::after { content: ''; flex: 1; height: 2px; background: var(--ink); }
 .date-row button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .date-row input { min-width: 0; min-height: 46px; border: 2px solid var(--line); background: var(--card); padding: 0 8px; font-size: 16px; border-radius: 0; }
 .date-long { margin: 4px 0 4px; }
-.sched-preview { background: var(--card); border-left: 4px solid var(--accent); padding: 8px 10px; }
+.sched-preview { background: var(--card); border-left: 4px solid var(--accent); padding: 8px 10px; margin-bottom: 12px; }
+.sched-preview .link { padding: 8px 0 4px; color: var(--accent); }
+.occ-list { list-style: none; margin: 0; padding: 0; max-height: 46dvh; overflow: auto; }
+.occ-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.occ-in { display: flex; align-items: center; width: 150px; border: 2px solid var(--line); background: var(--paper); }
+.occ-in.set { border-color: var(--accent); }
+.occ-in input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0 8px; min-height: 42px; text-align: right; font-family: var(--display); font-weight: 700; font-size: 19px; }
+.occ-in input::placeholder { color: var(--ink-2); opacity: .55; }
+.occ-in i { font-style: normal; padding-right: 8px; color: var(--ink-2); }
 
 /* Journal */
 .filters { display: grid; grid-template-columns: 1fr 120px; gap: 6px; margin-top: 12px; }

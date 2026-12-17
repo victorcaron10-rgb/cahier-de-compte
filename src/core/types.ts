@@ -47,6 +47,8 @@ export interface Schedule {
   every: Freq;
   /** nombre d'échéances ; null = sans fin */
   count: number | null;
+  /** montants particuliers : rang de l'échéance (0 = première) → montant (ex. dernier acompte différent) */
+  overrides?: Record<number, Cents>;
   createdAt: number;
 }
 

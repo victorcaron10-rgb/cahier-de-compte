@@ -49,6 +49,10 @@ export interface Schedule {
   count: number | null;
   /** montants particuliers : rang de l'échéance (0 = première) → montant (ex. dernier acompte différent) */
   overrides?: Record<number, Cents>;
+  /** intérêts particuliers par échéance (prêt : tableau d'amortissement) */
+  interestOverrides?: Record<number, Cents>;
+  /** dates particulières par échéance (ex. URSSAF le 20 ou le 22 selon les mois) */
+  dateOverrides?: Record<number, YMD>;
   createdAt: number;
 }
 

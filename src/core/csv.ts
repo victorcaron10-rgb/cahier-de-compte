@@ -161,7 +161,7 @@ export type Suggestion =
 
 /**
  * Propose une catégorie pour une ligne de relevé.
- * 1. opération prévue du même montant à ±7 jours → la confirmer ;
+ * 1. opération prévue du même montant à ±15 jours → la confirmer ;
  * 2. opération déjà saisie (même date, même montant) → doublon ;
  * 3. libellé déjà classé lors d'un import précédent ;
  * 4. mots-clés ; 5. crédit → soins, débit → non identifié.
@@ -169,7 +169,7 @@ export type Suggestion =
 export function suggest(line: BankLine, ops: Operation[], learned: Map<string, string>, taken: Set<string>): Suggestion {
   const sameAmount = (o: Operation) => naturalAmount(line.bank, o.categoryId) === o.amount;
   const planned = ops
-    .filter((o) => !o.deletedAt && o.status === 'planned' && !taken.has(o.id) && sameAmount(o) && Math.abs(diffDays(o.date, line.date)) <= 7)
+    .filter((o) => !o.deletedAt && o.status === 'planned' && !taken.has(o.id) && sameAmount(o) && Math.abs(diffDays(o.date, line.date)) <= 15)
     .sort((a, b) => Math.abs(diffDays(a.date, line.date)) - Math.abs(diffDays(b.date, line.date)))[0];
   if (planned) return { type: 'confirm', opId: planned.id, categoryId: planned.categoryId };
   const dup = ops.find((o) => !o.deletedAt && o.status === 'done' && !taken.has(o.id) && o.date === line.date && sameAmount(o));

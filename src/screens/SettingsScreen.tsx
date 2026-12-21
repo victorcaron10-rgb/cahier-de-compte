@@ -3,9 +3,10 @@ import { useApp, type Theme } from '../app/context';
 import { Disclaimer, EuroSetting, OpRow, PercentField } from '../app/ui';
 import { BackupError, parseBackup } from '../core/backup';
 import { operationsToCSV } from '../core/csv';
+import { eur } from '../core/money';
 import { missingParams } from '../core/fiscal';
 import { paramsFor, type FiscalParams } from '../core/types';
-import { exportData, importData, importOperationsCSV, markBackedUp, operationsFromCSV, restore, saveParams } from '../db';
+import { addSchedules, exportData, importData, importOperationsCSV, markBackedUp, operationsFromCSV, restore, saveParams } from '../db';
 import { YearNav } from './Tableau';
 
 async function shareFile(name: string, content: string, type: string) {
@@ -24,7 +25,7 @@ async function shareFile(name: string, content: string, type: string) {
 export default function SettingsScreen() {
   const { settings, ops, schedules, today, year: cur, toast, theme, setTheme, go, openEntry } = useApp();
   const [year, setYear] = useState(cur);
-  const [pending, setPending] = useState<{ kind: 'json' | 'csv'; text: string; summary: string } | null>(null);
+  const [pending, setPending] = useState<{ kind: 'json' | 'csv' | 'sched'; text: string; summary: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const p = paramsFor(settings, year);
   const set = (patch: Partial<FiscalParams>) => void saveParams(year, patch);
@@ -58,6 +59,9 @@ export default function SettingsScreen() {
     try {
       if (text.trimStart().startsWith('{')) {
         const d = parseBackup(text);
+        // fichier d'échéanciers seuls : on les ajoute, sans rien effacer
+        if (d.operations.length === 0 && d.schedules.length > 0)
+          return setPending({ kind: 'sched', text, summary: d.schedules.map((x) => `${x.label} (${x.count ?? '∞'} × ${eur(x.amount)})`).join(' · ') });
         setPending({ kind: 'json', text, summary: `${d.operations.filter((o) => !o.deletedAt).length} opérations, ${d.schedules.length} échéanciers, réglages (exporté le ${new Date(d.exportedAt).toLocaleDateString('fr-FR')}).` });
       } else {
         const list = operationsFromCSV(text);
@@ -140,20 +144,25 @@ export default function SettingsScreen() {
       <p className="small muted">JSON : sauvegarde complète (opérations, échéanciers, réglages). CSV : opérations seules, lisible dans Numbers ou Excel ; il peut aussi servir à restaurer.</p>
       {pending && (
         <div className="banner warn">
-          <span className="t">Remplacer toutes les opérations actuelles par ce fichier ?</span>
+          <span className="t">
+            {pending.kind === 'sched'
+              ? `Ajouter ${JSON.parse(pending.text).schedules.length} échéancier(s) ? Tes opérations sont conservées ; un échéancier déjà présent est mis à jour.`
+              : 'Remplacer toutes les opérations actuelles par ce fichier ?'}
+          </span>
           <span className="small">{pending.summary}</span>
           <div className="row-actions">
             <button
-              className="btn small danger"
+              className={'btn small' + (pending.kind === 'sched' ? ' primary' : ' danger')}
               onClick={() =>
                 run(async () => {
-                  if (pending.kind === 'json') await importData(pending.text);
+                  if (pending.kind === 'sched') await addSchedules(parseBackup(pending.text).schedules, today);
+                  else if (pending.kind === 'json') await importData(pending.text);
                   else await importOperationsCSV(operationsFromCSV(pending.text)!);
                   setPending(null);
-                }, 'Données restaurées')
+                }, pending.kind === 'sched' ? 'Échéanciers ajoutés' : 'Données restaurées')
               }
             >
-              Remplacer
+              {pending.kind === 'sched' ? 'Ajouter' : 'Remplacer'}
             </button>
             <button className="btn small" onClick={() => setPending(null)}>Annuler</button>
           </div>

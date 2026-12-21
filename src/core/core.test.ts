@@ -80,6 +80,11 @@ describe('échéanciers', () => {
     expect(all.map((o) => o.amount)).toEqual([...Array(9).fill(50_000), 48_000]);
     expect(all.reduce((a, o) => a + o.amount, 0)).toBe(498_000);
   });
+  it('dates et intérêts particuliers par échéance', () => {
+    const s: Schedule = { id: 'p', label: 'Prêt', categoryId: 'pret_patientele', amount: 40_000, loan: true, interest: null, note: '', start: '2027-01-20', every: 1, count: 3, dateOverrides: { 1: '2027-02-22' }, interestOverrides: { 0: 5_000, 1: 4_900, 2: 4_800 }, createdAt: 0 };
+    const all = missingOccurrences(s, [], '2026-12-17');
+    expect(all.map((o) => [o.date, o.interest])).toEqual([['2027-01-20', 5_000], ['2027-02-22', 4_900], ['2027-03-20', 4_800]]);
+  });
   it('échéancier sans fin : jusqu’à fin de l’année suivante', () => {
     const s = { ...SCHED()[0], count: null, every: 3 as const, start: '2027-01-05' };
     expect(occurrenceDates(s, '2028-12-31')).toHaveLength(8);

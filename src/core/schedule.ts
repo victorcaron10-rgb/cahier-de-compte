@@ -8,7 +8,7 @@ import { uid } from './types';
 export const horizon = (today: YMD) => `${yearOf(today) + 1}-12-31`;
 
 export function occurrenceDate(s: Schedule, n: number): YMD {
-  return addMonths(s.start, n * s.every, Number(s.start.slice(8, 10)));
+  return s.dateOverrides?.[n] ?? addMonths(s.start, n * s.every, Number(s.start.slice(8, 10)));
 }
 
 /** Montant de l'échéance n (montant particulier s'il y en a un). */
@@ -39,7 +39,7 @@ export function missingOccurrences(s: Schedule, existing: Operation[], today: YM
       note: s.label + (s.note ? ` · ${s.note}` : ''),
       status: 'planned' as const,
       loan: s.loan,
-      interest: s.loan ? (s.interest ?? null) : undefined,
+      interest: s.loan ? (s.interestOverrides?.[n] ?? s.interest ?? null) : undefined,
       scheduleId: s.id,
       occurrence: n,
       createdAt: now,

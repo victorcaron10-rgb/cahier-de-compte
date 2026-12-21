@@ -150,6 +150,11 @@ export async function importData(text: string) {
   return d;
 }
 
+/** Ajoute (ou met à jour, même identifiant) des échéanciers sans toucher au reste. */
+export async function addSchedules(list: Schedule[], today: YMD) {
+  for (const s of list) await saveSchedule(s, today);
+}
+
 /** Remplace les opérations par celles d'un CSV exporté par l'appli (échéanciers et réglages conservés). */
 export async function importOperationsCSV(ops: Operation[]) {
   await db.transaction('rw', db.operations, async () => {

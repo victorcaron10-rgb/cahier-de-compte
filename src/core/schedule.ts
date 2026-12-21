@@ -47,4 +47,4 @@ export function missingOccurrences(s: Schedule, existing: Operation[], today: YM
     }));
 }
 
-export const FREQ_LABEL: Record<number, string> = { 1: 'Tous les mois', 3: 'Tous les trimestres', 12: 'Tous les ans' };
+export const FREQ_LABEL: Record<number, string> = { 1: 'Tous les mois', 2: 'Tous les 2 mois', 3: 'Tous les trimestres', 12: 'Tous les ans' };

@@ -30,7 +30,7 @@ export interface Operation {
   deletedAt?: number;
 }
 
-export type Freq = 1 | 3 | 12; // mensuel, trimestriel, annuel
+export type Freq = 1 | 2 | 3 | 12; // mensuel, bimestriel, trimestriel, annuel
 
 /** Échéancier : génère des opérations prévues. */
 export interface Schedule {

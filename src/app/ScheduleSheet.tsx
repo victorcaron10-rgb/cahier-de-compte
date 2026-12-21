@@ -100,7 +100,7 @@ export default function ScheduleSheet({ id, onClose }: { id?: string; onClose: (
         <input type="date" value={s.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
       </label>
       <div className="seg seg-wrap" style={{ marginBottom: 12 }}>
-        {([['Une fois', 0], ['Mensuel', 1], ['Trimestriel', 3], ['Annuel', 12]] as [string, number][]).map(([l, f]) => (
+        {([['Une fois', 0], ['Mensuel', 1], ['2 mois', 2], ['Trimestriel', 3], ['Annuel', 12]] as [string, number][]).map(([l, f]) => (
           <button
             key={l}
             className={(f === 0 ? once : !once && s.every === f) ? 'on' : ''}

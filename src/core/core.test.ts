@@ -80,6 +80,10 @@ describe('échéanciers', () => {
     expect(all.map((o) => o.amount)).toEqual([...Array(9).fill(50_000), 48_000]);
     expect(all.reduce((a, o) => a + o.amount, 0)).toBe(498_000);
   });
+  it('échéancier tous les 2 mois', () => {
+    const s: Schedule = { id: 'b', label: 'Assurance', categoryId: 'rcp', amount: 1_000, note: '', start: '2027-01-06', every: 2, count: 3, createdAt: 0 };
+    expect(missingOccurrences(s, [], '2026-12-17').map((o) => o.date)).toEqual(['2027-01-06', '2027-03-06', '2027-05-06']);
+  });
   it('dates et intérêts particuliers par échéance', () => {
     const s: Schedule = { id: 'p', label: 'Prêt', categoryId: 'pret_patientele', amount: 40_000, loan: true, interest: null, note: '', start: '2027-01-20', every: 1, count: 3, dateOverrides: { 1: '2027-02-22' }, interestOverrides: { 0: 5_000, 1: 4_900, 2: 4_800 }, createdAt: 0 };
     const all = missingOccurrences(s, [], '2026-12-17');

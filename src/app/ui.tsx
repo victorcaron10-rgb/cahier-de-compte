@@ -85,7 +85,13 @@ export function PercentField({ label, value, onCommit }: { label: string; value:
           ref={ref}
           inputMode="decimal"
           value={t}
-          onChange={(e) => setT(e.target.value.replace(/[^0-9.,]/g, ''))}
+          onChange={(e) => {
+            const v = e.target.value.replace(/[^0-9.,]/g, '');
+            setT(v);
+            // enregistré à chaque frappe : sur iPhone, changer d'onglet ne déclenche pas toujours onBlur
+            const n = v === '' ? null : Number(v.replace(',', '.'));
+            if (n === null || Number.isFinite(n)) onCommit(n);
+          }}
           onBlur={() => {
             const s = t.trim().replace(',', '.');
             const n = s === '' ? null : Number(s);
@@ -99,7 +105,7 @@ export function PercentField({ label, value, onCommit }: { label: string; value:
   );
 }
 
-/** Montant enregistré à la sortie du champ ; vide = null. */
+/** Montant enregistré à chaque frappe, mis en forme à la sortie du champ ; vide = null. */
 export function EuroSetting({ label, value, onCommit, hint }: { label: string; value: Cents | null; onCommit: (v: Cents | null) => void; hint?: string }) {
   const fmt = (v: Cents | null) => (v === null ? '' : num2(v));
   const [t, setT] = useState(fmt(value));
@@ -115,7 +121,12 @@ export function EuroSetting({ label, value, onCommit, hint }: { label: string; v
           ref={ref}
           inputMode="decimal"
           value={t}
-          onChange={(e) => setT(e.target.value.replace(/[^0-9.,\s\u00a0]/g, ''))}
+          onChange={(e) => {
+            const v = e.target.value.replace(/[^0-9.,\s\u00a0]/g, '');
+            setT(v);
+            const n = v.trim() === '' ? null : parseAmount(v);
+            if (v.trim() === '' || n !== null) onCommit(n);
+          }}
           onBlur={() => {
             if (t.trim() === '') return onCommit(null);
             const n = parseAmount(t);

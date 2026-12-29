@@ -28,7 +28,8 @@ export default function SettingsScreen() {
   const [pending, setPending] = useState<{ kind: 'json' | 'csv' | 'sched'; text: string; summary: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const p = paramsFor(settings, year);
-  const set = (patch: Partial<FiscalParams>) => void saveParams(year, patch);
+  const set = (patch: Partial<FiscalParams>) =>
+    void saveParams(year, patch).catch((e: Error) => toast({ msg: 'Non enregistré : ' + e.message }));
   const missing = missingParams(p, year, true);
   const trash = ops.filter((o) => o.deletedAt).sort((a, b) => b.deletedAt! - a.deletedAt!).slice(0, 20);
 
@@ -123,6 +124,10 @@ export default function SettingsScreen() {
         <p className="small muted">Oui : elles sortent des charges d’exploitation et sont retirées du bénéfice pour le revenu imposable.</p>
 
         <EuroSetting label={`Amortissements ${year} (chiffres TGS)`} value={p.amortissements} onCommit={(v) => set({ amortissements: v })} />
+        <button className="btn primary block" onClick={() => run(() => saveParams(year, {}), `Réglages ${year} enregistrés`)}>
+          Enregistrer
+        </button>
+        <p className="small muted">Chaque valeur est aussi enregistrée dès que tu la tapes.</p>
       </div>
       <Disclaimer />
 
